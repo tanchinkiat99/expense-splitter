@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class EqualSplitCalculatorTest {
 
@@ -32,5 +33,17 @@ class EqualSplitCalculatorTest {
         }
 
         assertEquals(0, total.compareTo(sum));
+    }
+
+    @Test
+    void rejectsZeroPeople() {
+        assertThrows(IllegalArgumentException.class,
+                () -> EqualSplitCalculator.split(new BigDecimal("10.00"), 0));
+    }
+
+    @Test
+    void rejectsNegativeTotal() {
+        assertThrows(IllegalArgumentException.class,
+                () -> EqualSplitCalculator.split(new BigDecimal(-1), 1));
     }
 }
