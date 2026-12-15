@@ -1,0 +1,11 @@
+# Java
+target/
+# Node
+node_modules/
+dist/
+# Secrets
+.env
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
