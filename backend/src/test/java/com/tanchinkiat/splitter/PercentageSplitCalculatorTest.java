@@ -65,4 +65,13 @@ class PercentageSplitCalculatorTest {
         assertThrows(IllegalArgumentException.class,
                 () -> PercentageSplitCalculator.split(new BigDecimal("100.00"), percentages));
     }
+
+    @Test
+    void rejectsTotalWithMoreThanTwoDecimals() {
+        List<BigDecimal> percentages = List.of(
+                new BigDecimal("33.33"), new BigDecimal("33.33"), new BigDecimal("33.34"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> PercentageSplitCalculator.split(new BigDecimal("10.005"), percentages));
+    }
 }

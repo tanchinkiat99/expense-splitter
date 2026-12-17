@@ -46,4 +46,10 @@ class EqualSplitCalculatorTest {
         assertThrows(IllegalArgumentException.class,
                 () -> EqualSplitCalculator.split(new BigDecimal(-1), 1));
     }
+
+    @Test
+    void rejectsTotalWithMoreThanTwoDecimals() {
+        assertThrows(IllegalArgumentException.class,
+                () -> EqualSplitCalculator.split(new BigDecimal("10.005"), 2));
+    }
 }
