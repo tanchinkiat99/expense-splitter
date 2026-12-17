@@ -7,11 +7,7 @@ import java.util.List;
 public class PercentageSplitCalculator {
 
     public static List<BigDecimal> split(BigDecimal total, List<BigDecimal> percentages) {
-        // 1. Validate: total is positive, list isn't empty,
-        //    no negative percentages, percentages add up to 100
-        if (total.signum() < 1) {
-            throw new IllegalArgumentException("total must be positive");
-        }
+        MoneyValidator.validateTotal(total);
 
         if (percentages == null || percentages.isEmpty()) {
             throw new IllegalArgumentException("percentages cannot be empty");

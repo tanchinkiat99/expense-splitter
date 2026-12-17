@@ -9,13 +9,10 @@ public class EqualSplitCalculator {
 
     public static List<BigDecimal> split(BigDecimal total, int people) {
         // Input validation
-
         if (people < 1) {
             throw new IllegalArgumentException("people must be at least 1");
         }
-        if (total.signum() != 1) {
-            throw new IllegalArgumentException("total must be positive");
-        }
+        MoneyValidator.validateTotal(total);
 
         BigDecimal count = BigDecimal.valueOf(people);
 
