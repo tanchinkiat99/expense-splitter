@@ -1,5 +1,6 @@
 package com.tanchinkiat.splitter;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,7 +22,7 @@ public class TripController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public TripResponse create(@RequestBody CreateTripRequest request) {
+    public TripResponse create(@Valid @RequestBody CreateTripRequest request) {
         return tripService.create(request);
     }
 
