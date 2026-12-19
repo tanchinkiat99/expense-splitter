@@ -10,12 +10,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BalanceCalculatorTest {
 
-    private final Expense dinner = new Expense("Alice", new BigDecimal("90.00"), Map.of(
+    private final ExpenseShares dinner = new ExpenseShares("Alice", new BigDecimal("90.00"), Map.of(
             "Alice", new BigDecimal("30.00"),
             "Bob", new BigDecimal("30.00"),
             "Carol", new BigDecimal("30.00")));
 
-    private final Expense taxi = new Expense("Bob", new BigDecimal("30.00"), Map.of(
+    private final ExpenseShares taxi = new ExpenseShares("Bob", new BigDecimal("30.00"), Map.of(
             "Alice", new BigDecimal("10.00"),
             "Bob", new BigDecimal("10.00"),
             "Carol", new BigDecimal("10.00")));

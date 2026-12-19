@@ -7,9 +7,9 @@ import java.util.Map;
 
 public class BalanceCalculator {
 
-    public static Map<String, BigDecimal> calculate(List<Expense> expenses) {
+    public static Map<String, BigDecimal> calculate(List<ExpenseShares> expenses) {
         Map<String, BigDecimal> balances = new HashMap<>();
-        for (Expense expense : expenses) {
+        for (ExpenseShares expense : expenses) {
             // add the full amount to the payer's balance
             balances.merge(expense.paidBy(), expense.amount(), BigDecimal::add);
 
