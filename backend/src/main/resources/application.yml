@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: splitter
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/splitter}
+    username: ${DB_USERNAME:splitter}
+    password: ${DB_PASSWORD:localdev}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
