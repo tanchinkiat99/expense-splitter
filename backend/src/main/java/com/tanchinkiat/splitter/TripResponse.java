@@ -1,8 +1,12 @@
 package com.tanchinkiat.splitter;
 
-public record TripResponse(Long id, String name, String baseCurrency) {
+import java.util.List;
 
+public record TripResponse(Long id, String name, String baseCurrency, List<MemberResponse> members) {
     public static TripResponse from(Trip trip) {
-        return new TripResponse(trip.getId(), trip.getName(), trip.getBaseCurrency());
+        List<MemberResponse> members = trip.getMembers().stream()
+                .map(MemberResponse::from)
+                .toList();
+        return new TripResponse(trip.getId(), trip.getName(), trip.getBaseCurrency(), members);
     }
 }

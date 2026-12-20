@@ -30,4 +30,9 @@ public class TripController {
     public TripResponse get(@PathVariable Long id) {
         return tripService.get(id);
     }
+
+    @PostMapping("/{id}/members")
+    public TripResponse addMember(@PathVariable Long id, @Valid @RequestBody AddMemberRequest request) {
+        return tripService.addMember(id, request);
+    }
 }
