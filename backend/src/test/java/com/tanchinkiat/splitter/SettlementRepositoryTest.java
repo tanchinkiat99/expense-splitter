@@ -1,5 +1,11 @@
 package com.tanchinkiat.splitter;
 
+import com.tanchinkiat.splitter.settlement.Settlement;
+import com.tanchinkiat.splitter.settlement.SettlementRepository;
+import com.tanchinkiat.splitter.trip.Trip;
+import com.tanchinkiat.splitter.trip.TripRepository;
+import com.tanchinkiat.splitter.user.User;
+import com.tanchinkiat.splitter.user.UserRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

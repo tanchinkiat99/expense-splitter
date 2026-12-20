@@ -1,5 +1,6 @@
 package com.tanchinkiat.splitter;
 
+import com.tanchinkiat.splitter.expense.EqualSplitCalculator;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
