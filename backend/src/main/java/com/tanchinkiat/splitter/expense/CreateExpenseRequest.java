@@ -1,5 +1,6 @@
 package com.tanchinkiat.splitter.expense;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -14,6 +15,7 @@ public record CreateExpenseRequest(
         ) BigDecimal amount,
         @NotNull @Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter code like SGD") String currencyCode,
         @NotBlank String paidBy,
-        @NotEmpty List<@NotBlank String> participants
+        @NotNull SplitType splitType,
+        @NotEmpty List<@Valid @NotNull ParticipantRequest> participants
         ) {
 }
