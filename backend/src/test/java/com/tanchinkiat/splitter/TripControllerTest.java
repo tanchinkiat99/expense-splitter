@@ -24,6 +24,9 @@ class TripControllerTest {
     @Autowired
     private TripRepository tripRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @Test
     void createsTrip() throws Exception {
         mockMvc.perform(post("/trips")
@@ -61,5 +64,32 @@ class TripControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.baseCurrency").exists());
+    }
+
+    @Test
+    void addsMember() throws Exception {
+        Trip trip = tripRepository.save(new Trip("Japan", "JPY"));
+        userRepository.save(new User("bob", "example-hash"));
+        mockMvc.perform(post("/trips/" + trip.getId() + "/members")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "bob"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.name").value("Japan"))
+                .andExpect(jsonPath("$.members.length()").value(1))
+                .andExpect(jsonPath("$.members[0].username").value("bob"));
+    }
+
+    @Test
+    void returnsNotFoundWhenUserDoesNotExist() throws Exception {
+        Trip trip = tripRepository.save(new Trip("Japan", "JPY"));
+        mockMvc.perform(post("/trips/" + trip.getId() + "/members")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username": "bob"}
+                                """))
+                .andExpect(status().isNotFound());
     }
 }

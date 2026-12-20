@@ -7,9 +7,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class TripService {
 
     private final TripRepository tripRepository;
+    private final UserRepository userRepository;
 
-    public TripService(TripRepository tripRepository) {
+    public TripService(TripRepository tripRepository, UserRepository userRepository) {
         this.tripRepository = tripRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional
@@ -24,6 +26,22 @@ public class TripService {
         // find the trip by its id, then return it as a TripResponse
         Trip trip = tripRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Trip " + id + " cannot be found"));
+        return TripResponse.from(trip);
+    }
+
+    @Transactional
+    public TripResponse addMember(Long tripId, AddMemberRequest request) {
+        // find the trip, or throw NotFoundException (same as in get)
+        Trip trip = tripRepository.findById(tripId)
+                .orElseThrow(() -> new NotFoundException("Trip " + tripId + " cannot be found"));
+
+        // find the user by username, or throw NotFoundException
+        User user = userRepository.findByUsername(request.username())
+                .orElseThrow(() -> new NotFoundException("User " + request.username() + " cannot be found"));
+
+        // add the user to the trip
+        trip.addMember(user);
+
         return TripResponse.from(trip);
     }
 }
