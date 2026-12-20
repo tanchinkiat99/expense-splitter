@@ -1,6 +1,5 @@
-package com.tanchinkiat.splitter;
+package com.tanchinkiat.splitter.expense;
 
-import com.tanchinkiat.splitter.expense.ExpenseRepository;
 import com.tanchinkiat.splitter.trip.Trip;
 import com.tanchinkiat.splitter.trip.TripRepository;
 import com.tanchinkiat.splitter.user.User;

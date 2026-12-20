@@ -1,7 +1,5 @@
-package com.tanchinkiat.splitter;
+package com.tanchinkiat.splitter.balance;
 
-import com.tanchinkiat.splitter.balance.DebtSimplifier;
-import com.tanchinkiat.splitter.balance.Transfer;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
