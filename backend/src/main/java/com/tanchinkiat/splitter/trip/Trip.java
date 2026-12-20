@@ -7,6 +7,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 @Entity
@@ -64,5 +65,11 @@ public class Trip {
 
     public void addMember(User user) {
         members.add(user);
+    }
+
+    public Optional<User> findMember(String username) {
+        return members.stream()
+                .filter(member -> member.getUsername().equals(username))
+                .findFirst();
     }
 }

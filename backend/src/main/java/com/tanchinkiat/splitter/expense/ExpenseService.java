@@ -56,9 +56,7 @@ public class ExpenseService {
     }
 
     private User findMember(Trip trip, String username) {
-        return trip.getMembers().stream()
-                .filter(member -> member.getUsername().equals(username))
-                .findFirst()
+        return trip.findMember(username)
                 .orElseThrow(() -> new BadRequestException(username + " is not in this trip"));
     }
 
