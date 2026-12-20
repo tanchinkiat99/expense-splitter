@@ -56,4 +56,13 @@ public class ExpenseService {
                 .findFirst()
                 .orElseThrow(() -> new BadRequestException(username + " is not in this trip"));
     }
+
+    @Transactional(readOnly = true)
+    public List<ExpenseResponse> list(Long tripId) {
+        tripRepository.findById(tripId)
+                .orElseThrow(() -> new NotFoundException("Trip " + tripId + " does not exist"));
+        return expenseRepository.findByTripId(tripId).stream()
+                .map(ExpenseResponse::from)
+                .toList();
+    }
 }

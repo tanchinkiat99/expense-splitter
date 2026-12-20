@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -120,6 +121,35 @@ class ExpenseControllerTest {
                 .andExpect(jsonPath("$.errors.description").exists())
                 .andExpect(jsonPath("$.errors.amount").exists())
                 .andExpect(jsonPath("$.errors.participants").exists());
+    }
+
+    @Test
+    void listsExpensesOfOneTrip() throws Exception {
+        postExpense(trip.getId(), """
+                {"description": "Dinner", "amount": 100, "currencyCode": "SGD",
+                 "paidBy": "alice", "participants": ["alice", "bob", "carol"]}
+                """);
+
+        // An expense in another trip, which should not be in the list
+        Trip bali = new Trip("Bali", "SGD");
+        bali.addMember(userRepository.findByUsername("bob").orElseThrow());
+        tripRepository.save(bali);
+        postExpense(bali.getId(), """
+                {"description": "Surfing", "amount": 50, "currencyCode": "SGD",
+                 "paidBy": "bob", "participants": ["bob"]}
+                """);
+
+        mockMvc.perform(get("/trips/" + trip.getId() + "/expenses"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].description").value("Dinner"))
+                .andExpect(jsonPath("$[0].shares.length()").value(3));
+    }
+
+    @Test
+    void returnsNotFoundWhenListingExpensesOfMissingTrip() throws Exception {
+        mockMvc.perform(get("/trips/0/expenses"))
+                .andExpect(status().isNotFound());
     }
 
     private ResultActions postExpense(Long tripId, String json) throws Exception {
