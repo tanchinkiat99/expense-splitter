@@ -1,5 +1,6 @@
 package com.tanchinkiat.splitter.expense;
 
+import com.tanchinkiat.splitter.common.ServiceUnavailableException;
 import com.tanchinkiat.splitter.trip.Trip;
 import com.tanchinkiat.splitter.trip.TripRepository;
 import com.tanchinkiat.splitter.user.User;
@@ -10,11 +11,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -36,6 +41,9 @@ class ExpenseControllerTest {
 
     @Autowired
     private ExpenseRepository expenseRepository;
+
+    @MockitoBean
+    private ExchangeRateClient exchangeRateClient;
 
     private Trip trip;
 
@@ -124,16 +132,23 @@ class ExpenseControllerTest {
     }
 
     @Test
-    void rejectsDifferentCurrency() throws Exception {
+    void convertsExpenseInOtherCurrency() throws Exception {
+        when(exchangeRateClient.getRate("JPY", "SGD")).thenReturn(new BigDecimal("0.0088"));
+
         postExpense(trip.getId(), """
-                {"description": "Dinner", "amount": 12000, "currencyCode": "JPY",
-                 "paidBy": "alice", "splitType": "EQUAL", "participants": [
-                    { "username": "alice" },
-                    { "username": "bob" }
-                ]}
-                """)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Currency code must be the same as the trip's base currency"));
+            {"description": "Ramen", "amount": 1000, "currencyCode": "JPY",
+             "paidBy": "alice", "splitType": "EQUAL", "participants": [
+                { "username": "alice" },
+                { "username": "bob" },
+                { "username": "carol" }
+            ]}
+            """)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amount").value(1000))
+                .andExpect(jsonPath("$.baseAmount").value(8.80))
+                .andExpect(jsonPath("$.shares[?(@.username == 'alice')].amount").value(2.94))
+                .andExpect(jsonPath("$.shares[?(@.username == 'bob')].amount").value(2.93))
+                .andExpect(jsonPath("$.shares[?(@.username == 'carol')].amount").value(2.93));
     }
 
     @Test
@@ -198,8 +213,8 @@ class ExpenseControllerTest {
             ]}
             """)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.shares[?(@.username == 'alice')].amount").value(70))
-                .andExpect(jsonPath("$.shares[?(@.username == 'bob')].amount").value(30));
+                .andExpect(jsonPath("$.shares[?(@.username == 'alice')].amount").value(70.0))
+                .andExpect(jsonPath("$.shares[?(@.username == 'bob')].amount").value(30.0));
     }
 
     @Test
@@ -266,5 +281,43 @@ class ExpenseControllerTest {
             """)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("bob needs a value"));
+    }
+
+    @Test
+    void convertsExactSplitInOtherCurrency() throws Exception {
+        when(exchangeRateClient.getRate("JPY", "SGD")).thenReturn(new BigDecimal("0.0088"));
+
+        postExpense(trip.getId(), """
+            {"description": "Ramen", "amount": 1000, "currencyCode": "JPY",
+             "paidBy": "alice", "splitType": "EXACT", "participants": [
+                { "username": "alice", "value": 334 },
+                { "username": "bob", "value": 333 },
+                { "username": "carol", "value": 333 }
+            ]}
+            """)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amount").value(1000))
+                .andExpect(jsonPath("$.baseAmount").value(8.80))
+                .andExpect(jsonPath("$.shares[?(@.username == 'alice')].amount").value(2.94))
+                .andExpect(jsonPath("$.shares[?(@.username == 'bob')].amount").value(2.93))
+                .andExpect(jsonPath("$.shares[?(@.username == 'carol')].amount").value(2.93));
+    }
+
+    @Test
+    void returnsServiceUnavailableWhenRatesAreDown() throws Exception {
+        when(exchangeRateClient.getRate("JPY", "SGD"))
+                .thenThrow(new ServiceUnavailableException("Exchange rates are unavailable"));
+
+        postExpense(trip.getId(), """
+            {"description": "Ramen", "amount": 1000, "currencyCode": "JPY",
+             "paidBy": "alice", "splitType": "EXACT", "participants": [
+                { "username": "alice", "value": 334 },
+                { "username": "bob", "value": 333 },
+                { "username": "carol", "value": 333 }
+            ]}
+            """)
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value("Exchange rates are unavailable"));
+        assertEquals(0, expenseRepository.findByTripId(trip.getId()).size());
     }
 }
