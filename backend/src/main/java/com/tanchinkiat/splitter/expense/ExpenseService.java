@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -18,21 +19,22 @@ public class ExpenseService {
 
     private final TripRepository tripRepository;
     private final ExpenseRepository expenseRepository;
+    private final ExchangeRateClient exchangeRateClient;
 
-    public ExpenseService(TripRepository tripRepository, ExpenseRepository expenseRepository) {
+    public ExpenseService(
+            TripRepository tripRepository,
+            ExpenseRepository expenseRepository,
+            ExchangeRateClient exchangeRateClient
+    ) {
         this.tripRepository = tripRepository;
         this.expenseRepository = expenseRepository;
+        this.exchangeRateClient = exchangeRateClient;
     }
 
     @Transactional
     public ExpenseResponse create(Long tripId, CreateExpenseRequest request) {
         Trip trip = tripRepository.findById(tripId)
                 .orElseThrow(() -> new NotFoundException("Trip " + tripId + " not found"));
-
-        // throw a 400 if the currency isn't the trip's base currency
-        if (!trip.getBaseCurrency().equals(request.currencyCode())) {
-            throw new BadRequestException("Currency code must be the same as the trip's base currency");
-        }
 
         List<String> names = request.participants().stream().map(ParticipantRequest::username).toList();
         if (new HashSet<>(names).size() != names.size()) {
@@ -44,10 +46,16 @@ public class ExpenseService {
                 .map(name -> findMember(trip, name))
                 .toList();
 
-        List<BigDecimal> shares = calculateShares(request);
+        BigDecimal rate = getRate(request.currencyCode(), trip.getBaseCurrency());
+        BigDecimal baseAmount = request.amount().multiply(rate).setScale(2, RoundingMode.HALF_UP);
+        if (baseAmount.signum() <= 0) {
+            throw new BadRequestException("Amount is too small to convert into " + trip.getBaseCurrency());
+        }
+
+        List<BigDecimal> shares = calculateShares(request, baseAmount, rate);
 
         Expense expense = new Expense(trip, paidBy, request.description(),
-                request.amount(), request.currencyCode(), BigDecimal.ONE, request.amount());
+                request.amount(), request.currencyCode(), rate, baseAmount);
 
         for (int i = 0; i < participants.size(); i++) {
             expense.addShare(participants.get(i), shares.get(i));
@@ -70,9 +78,9 @@ public class ExpenseService {
                 .toList();
     }
 
-    private List<BigDecimal> calculateShares(CreateExpenseRequest request) {
+    private List<BigDecimal> calculateShares(CreateExpenseRequest request, BigDecimal baseAmount, BigDecimal rate) {
         if (request.splitType() == SplitType.EQUAL) {
-            return EqualSplitCalculator.split(request.amount(), request.participants().size());
+            return EqualSplitCalculator.split(baseAmount, request.participants().size());
         }
 
         List<BigDecimal> values = new ArrayList<>();
@@ -85,11 +93,19 @@ public class ExpenseService {
 
         try {
             if (request.splitType() == SplitType.EXACT) {
-                return ExactSplitCalculator.split(request.amount(), values);
+                ExactSplitCalculator.split(request.amount(), values);
+                return ConvertedSplitCalculator.split(baseAmount, values, rate);
             }
-            return PercentageSplitCalculator.split(request.amount(), values);
+            return PercentageSplitCalculator.split(baseAmount, values);
         } catch (IllegalArgumentException e) {
             throw new BadRequestException(e.getMessage());
         }
+    }
+
+    private BigDecimal getRate(String from, String to) {
+        if (from.equals(to)) {
+            return BigDecimal.ONE;
+        }
+        return exchangeRateClient.getRate(from, to).setScale(8, RoundingMode.HALF_UP);
     }
 }
